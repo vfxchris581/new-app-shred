@@ -28,9 +28,10 @@ const fs = require('node:fs');
     }));
     console.log(`SECTION ${s} ${JSON.stringify(stats)}`);
     if (process.env.PRINT_SHOTS) {
-      const jpg = await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true });
+      const jpg = await page.screenshot({ type: 'jpeg', quality: 50, fullPage: true });
+      const b64 = jpg.toString('base64');
       console.log(`SHOT-BEGIN ${s}`);
-      console.log(jpg.toString('base64'));
+      for (let i = 0; i < b64.length; i += 3000) console.log(`SHOT ${b64.slice(i, i + 3000)}`);
       console.log(`SHOT-END ${s}`);
     }
   }
