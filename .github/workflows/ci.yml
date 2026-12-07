@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests (theory engine, generator, exporters, trainer, analysis, library)
+        run: npm test
+      - name: Generator fuzz (35k licks must all be playable)
+        if: matrix.os == 'ubuntu-latest'
+        run: node scripts/fuzz.js --strict
+
+  export-validation:
+    name: Export validation with third-party parsers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate export fixtures
+        run: node scripts/export-fixtures.js out/fixtures
+      - name: Validate with PyGuitarPro, music21 and mido
+        run: |
+          pip install pyguitarpro music21 mido
+          python scripts/validate_external.py out/fixtures
+      - name: Validate with alphaTab
+        run: |
+          mkdir -p /tmp/at && cd /tmp/at && npm init -y >/dev/null && npm install @coderline/alphatab@1
+          cp $GITHUB_WORKSPACE/scripts/validate-alphatab.mjs /tmp/at/
+          node /tmp/at/validate-alphatab.mjs $GITHUB_WORKSPACE/out/fixtures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: export-fixtures
+          path: out/fixtures
