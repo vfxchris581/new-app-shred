@@ -113,3 +113,39 @@ export function fingerFor(fret, handPos) {
   if (d >= 3) return 4;
   return d + 1;
 }
+
+/**
+ * The playable positions of a scale on the selected strings: one N-notes-per-string pattern
+ * starting on each scale tone of the lowest selected string. Returns
+ * [{ number, startFret, fretLo, fretHi, startNote (pc), startDegree, notes }].
+ */
+export function scalePositions({ root, scale, tuning = 'standard', strings, notesPerString = 3, fretMin = 0, fretMax = 17 }) {
+  const t = getTuning(tuning);
+  const sel = normalizeStrings(strings, t);
+  const lowest = [...sel].sort((a, b) => t.midi[a - 1] - t.midi[b - 1])[0];
+  const sc = buildScale(root, scale);
+  const nps = notesPerString || (sc.pcs.length <= 5 ? 2 : 3);
+  const starts = scaleNotesOnFretboard({ root, scale, tuning: t, strings: [lowest], fretMin, fretMax: Math.min(fretMax, 19) });
+  const out = [];
+  const seen = new Set();
+  for (const st of starts) {
+    let notes;
+    if (nps === 2 && sc.pcs.length > 5) {
+      // Two notes per string inside a 6-fret window (matches the lick generator).
+      const lo = Math.max(fretMin, st.fret === 0 ? 0 : st.fret - 1);
+      const win = scaleNotesOnFretboard({ root, scale, tuning: t, strings: sel, fretMin: lo, fretMax: lo + 5 });
+      notes = sel.flatMap((s) => win.filter((n) => n.string === s).sort((x, y) => Math.abs(x.fret - st.fret - 1.5) - Math.abs(y.fret - st.fret - 1.5)).slice(0, 2))
+        .sort((x, y) => x.midi - y.midi);
+      notes = [st, ...notes.filter((n) => n.midi > st.midi)].filter((n, i, arr) => i === 0 || n.midi !== arr[i - 1].midi);
+    } else {
+      notes = notesPerStringPattern({ root, scale, tuning: t, strings: sel, startFret: st.fret, notesPerString: nps, fretMin, fretMax: Math.min(24, fretMax + 5) });
+    }
+    if (!notes.length || notes[0].fret !== st.fret) continue;
+    const fr = notes.map((n) => n.fret);
+    const key = fr.join(',');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ startFret: st.fret, fretLo: Math.min(...fr), fretHi: Math.max(...fr), startNote: st.pc, startDegree: st.degree, notes });
+  }
+  return out.map((p, i) => ({ number: i + 1, ...p }));
+}

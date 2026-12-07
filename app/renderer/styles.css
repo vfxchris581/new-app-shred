@@ -213,3 +213,8 @@ svg.tab { display: block; }
 #toast.ok { border-color: var(--ok); } #toast.bad { border-color: var(--bad); } #toast.warn { border-color: var(--warn); }
 .scale-rows select { min-width: 72px; }
 .scale-rows .row select:last-of-type { flex: 1; }
+.pos-panel { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 12px; }
+.pos-panel > .row { align-items: flex-end; gap: 16px; }
+.pos-preview svg.fretboard { min-width: 560px; max-width: 900px !important; }
+.check-inline { display: inline-flex; align-items: center; gap: 6px; padding-bottom: 8px; cursor: pointer; }
+.btn:disabled { opacity: .4; cursor: default; }

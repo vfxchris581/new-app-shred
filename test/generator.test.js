@@ -182,3 +182,25 @@ test('AI transitions use every scale the player chose', () => {
     assert.ok(lick.validation.ok);
   }
 });
+
+test('notes-per-string option and locked positions', async () => {
+  const { scalePositions } = await import('../src/core/fretboard.js');
+  const pos = scalePositions({ root: 'E', scale: 'major', notesPerString: 3 });
+  assert.deepEqual(pos.slice(0, 7).map((p) => p.startFret), [0, 2, 4, 5, 7, 9, 11]);
+  assert.deepEqual(pos.slice(0, 7).map((p) => p.startDegree), ['1', '2', '3', '4', '5', '6', '7']);
+  const four = scalePositions({ root: 'A', scale: 'harmonic-minor', notesPerString: 4, strings: [1, 2, 3, 4] });
+  for (const p of four) for (const s of new Set(p.notes.map((n) => n.string))) assert.ok(p.notes.filter((n) => n.string === s).length <= 4);
+
+  for (const nps of [2, 3, 4]) {
+    for (let seed = 0; seed < 25; seed++) {
+      const p = scalePositions({ root: 'E', scale: 'major', notesPerString: nps })[seed % 7];
+      const lick = generateLick({ key: 'E', scales: [{ scale: 'major' }], seed, notesPerString: nps, position: p.startFret, lockPosition: true, techniques: ['alternate', 'legato', 'economy'], bars: 2, difficulty: 4 });
+      assert.ok(lick.validation.ok, lick.validation.errors[0]);
+      assert.equal(lick.notesPerString, nps);
+      // Locked: no note strays more than a stretch away from the chosen position.
+      const lo = Math.max(0, p.fretLo - 2);
+      const hi = nps === 2 ? p.startFret + 6 : p.fretHi + 2;
+      for (const n of lick.notes) if (!n.tap && n.fret > 0) assert.ok(n.fret >= lo && n.fret <= hi, `nps ${nps} pos ${p.startFret}: fret ${n.fret}`);
+    }
+  }
+});

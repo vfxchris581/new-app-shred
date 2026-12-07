@@ -50,14 +50,25 @@ function groupStretchOk(notes) {
 }
 
 /** Build a pitch-ordered "ladder" of playable notes for one scale in one hand position. */
-function buildLadder(kind, { root, scale, tuning, strings, pos, fretMin, fretMax, span }) {
+function buildLadder(kind, { root, scale, tuning, strings, pos, fretMin, fretMax, span, forcedNps = 0 }) {
   const sc = buildScale(root, scale);
   const base = { root, scale, tuning, strings };
   const wide = strings.length <= 2;
-  if (!wide && (kind === 'nps3' || kind === 'nps4')) {
-    let nps = kind === 'nps4' ? 4 : 3;
-    if (sc.pcs.length <= 5) nps = 2;
-    if (sc.pcs.length >= 12) nps = 4;
+  if (!wide && kind.startsWith('nps')) {
+    let nps = forcedNps || (kind === 'nps4' ? 4 : 3);
+    if (!forcedNps && sc.pcs.length <= 5) nps = 2;
+    if (!forcedNps && sc.pcs.length >= 12) nps = 4;
+    if (nps === 2 && sc.pcs.length > 5) {
+      // Two notes per string inside the position window (skips scale tones, stays in place).
+      const lo = Math.max(fretMin, pos === 0 ? 0 : pos - 1);
+      const win = scaleNotesOnFretboard({ ...base, fretMin: lo, fretMax: Math.min(fretMax, lo + 5) });
+      const per = [];
+      for (const st of strings) {
+        per.push(...win.filter((n) => n.string === st).sort((x, y) => Math.abs(x.fret - pos - 1.5) - Math.abs(y.fret - pos - 1.5)).slice(0, 2));
+      }
+      const lad = dedupeByPitch(per, pos + 1.5);
+      if (lad.length >= 4) return lad;
+    }
     const lad = notesPerStringPattern({ ...base, startFret: pos, notesPerString: nps, fretMin, fretMax });
     if (lad.length >= 4 && groupStretchOk(lad)) return lad;
   }
@@ -389,7 +400,7 @@ export function defaultOptions() {
     key: 'E', scales: [{ scale: 'harmonic-minor' }], tempo: 120, difficulty: 3, bars: 2,
     timeSignature: [4, 4], strings: [1, 2, 3, 4, 5, 6], tuning: 'standard',
     position: 0, fretMin: 0, fretMax: 22, techniques: null, style: 'neoclassical',
-    switchMode: 'ai', seed: null, progression: null, endOnRoot: true,
+    switchMode: 'ai', seed: null, progression: null, endOnRoot: true, notesPerString: 0, lockPosition: false,
   };
 }
 
@@ -434,6 +445,7 @@ export function generateLick(userOptions = {}) {
   const schedule = scheduleScales({ scales, mode: o.switchMode, totalBeats, beatsPerBar, phraseBeats, chords, rng });
 
   let pos = clamp(o.position ?? fretMin, fretMin, Math.max(fretMin, fretMax - span));
+  const forcedNps = [2, 3, 4].includes(Number(o.notesPerString)) ? Number(o.notesPerString) : 0;
   const ladderCache = new Map();
   const getLadders = (si, p) => {
     const key = `${si}:${p}`;
@@ -441,6 +453,7 @@ export function generateLick(userOptions = {}) {
       const args = { ...scaleDefs[si], tuning, strings, pos: p, fretMin, fretMax, span };
       ladderCache.set(key, {
         nps3: buildLadder('nps3', args), nps4: buildLadder('nps4', args), box: buildLadder('box', args),
+        fixed: forcedNps ? buildLadder('nps', { ...args, forcedNps }) : null,
       });
     }
     return ladderCache.get(key);
@@ -476,7 +489,7 @@ export function generateLick(userOptions = {}) {
     const cadenceStart = Math.min(phraseEnd, totalBeats) - cadenceLen;
 
     // Position shift at the start of a bar (not the first).
-    if (beat % beatsPerBar === 0 && beat > 0 && difficulty >= 2 && rng() < style.shiftChance && strings.length > 1) {
+    if (!o.lockPosition && beat % beatsPerBar === 0 && beat > 0 && difficulty >= 2 && rng() < style.shiftChance && strings.length > 1) {
       const moves = difficulty >= 4 ? [-5, -3, -2, 2, 3, 5, 7] : [-3, -2, 2, 3];
       pos = clamp(pos + pick(rng, moves), fretMin, Math.max(fretMin, fretMax - span));
     }
@@ -538,7 +551,8 @@ export function generateLick(userOptions = {}) {
     }
 
     const ctx = {
-      tuning, order, difficulty, scale: sc, ladder: tech === '4nps' ? lad.nps4 : lad.nps3, box: lad.box,
+      tuning, order, difficulty, scale: sc,
+      ladder: lad.fixed && !['3nps', '4nps'].includes(tech) ? lad.fixed : tech === '4nps' ? lad.nps4 : lad.nps3, box: lad.box,
       fretLo: Math.max(fretMin, pos === 0 ? 0 : pos - 1), fretHi: Math.min(fretMax, pos + span + 1),
       tapHi: fretMax, allowOpen: fretMin === 0,
     };
@@ -649,7 +663,7 @@ export function generateLick(userOptions = {}) {
     style: o.style, techniques, tempo: o.tempo, timeSignature: [num, den], difficulty, bars, seed,
     switchMode: o.switchMode,
     tuning: { name: tuning.name, midi: [...tuning.midi], notes: tuning.notes },
-    strings, fretMin, fretMax, position: o.position ?? fretMin,
+    strings, fretMin, fretMax, position: o.position ?? fretMin, notesPerString: forcedNps || 'auto', lockPosition: !!o.lockPosition,
     chords: Array.from({ length: bars }, (_, b) => chords[b % chords.length].name),
     scaleTimeline: schedule,
     ppq: PPQ, totalTicks: totalBeats * PPQ,

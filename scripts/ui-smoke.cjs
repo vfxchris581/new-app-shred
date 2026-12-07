@@ -44,6 +44,23 @@ const fs = require('node:fs');
   await page.waitForTimeout(300);
   await page.click('text=⚡ Generate lick');
   await page.waitForTimeout(500);
+  // Notes-per-string + position picker: choose 3 NPS, move to the next position twice, generate.
+  await page.selectOption('.pos-panel select >> nth=0', '3');
+  await page.click('.pos-panel button[title^="Next position"]');
+  await page.click('.pos-panel button[title^="Next position"]');
+  const chosen = await page.$eval('.pos-panel select >> nth=1', (s) => s.options[s.selectedIndex].textContent);
+  await page.click('text=⚡ Generate lick');
+  await page.waitForTimeout(500);
+  const gen = await page.evaluate(() => { const l = window.__app.work.licks.lick; const fr = l.notes.filter((n) => !n.tap && n.fret > 0).map((n) => n.fret); return { pos: l.position, nps: l.notesPerString, lock: l.lockPosition, lo: Math.min(...fr), hi: Math.max(...fr), ok: l.validation.ok }; });
+  check('position picker + 3nps drive the generator', /^Position 3 /.test(chosen) && gen.nps === 3 && gen.lock && gen.ok && gen.lo >= gen.pos - 2, `${chosen} -> ${JSON.stringify(gen)}`);
+  await page.screenshot({ path: `${outDir}/positions.png` });
+  if (process.env.PRINT_SHOTS) {
+    const jpg = await page.screenshot({ type: 'jpeg', quality: 45, fullPage: true });
+    const b64 = jpg.toString('base64');
+    console.log('SHOT-BEGIN positions');
+    for (let i = 0; i < b64.length; i += 3000) console.log(`SHOT ${b64.slice(i, i + 3000)}`);
+    console.log('SHOT-END positions');
+  }
   // Playback moves the tab cursor
   await page.click('.transport .btn.primary');
   await page.waitForTimeout(1200);
