@@ -31,6 +31,8 @@ export function renderFretboard(host, opts) {
   const H = top + gap * (nStr - 1) + 40;
   host.innerHTML = '';
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'fretboard', role: 'img', 'aria-label': 'Guitar fretboard' }, host);
+  // Never scale up past ~1.35x natural size, so short ranges don't produce giant markers.
+  svg.style.maxWidth = `${Math.round(W * 1.35)}px`;
   const y = (s) => top + (s - 1) * gap;
   // fret index mapping: column k spans xs[k]..xs[k+1] and holds fret from+k (+1 when from==0)
   const colX = (fret) => {

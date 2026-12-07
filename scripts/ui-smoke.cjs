@@ -28,7 +28,8 @@ const fs = require('node:fs');
     }));
     console.log(`SECTION ${s} ${JSON.stringify(stats)}`);
     if (process.env.PRINT_SHOTS) {
-      const jpg = await page.screenshot({ type: 'jpeg', quality: 50, fullPage: true });
+      await page.addStyleTag({ content: '#app{height:auto!important} .content{overflow:visible!important} .transport{position:static!important}' });
+      const jpg = await page.screenshot({ type: 'jpeg', quality: 45, fullPage: true });
       const b64 = jpg.toString('base64');
       console.log(`SHOT-BEGIN ${s}`);
       for (let i = 0; i < b64.length; i += 3000) console.log(`SHOT ${b64.slice(i, i + 3000)}`);

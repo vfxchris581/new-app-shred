@@ -90,7 +90,7 @@ label.inline { display: inline-flex; align-items: center; gap: 6px; }
 
 /* fretboard */
 .fb-host { overflow-x: auto; }
-svg.fretboard { width: 100%; min-width: 760px; height: auto; display: block; }
+svg.fretboard { width: 100%; min-width: 640px; height: auto; display: block; margin: 0 auto; }
 .fb-wood { fill: #1a1410; stroke: #2b2119; }
 .fb-fret { stroke: #8d8f96; stroke-width: 2; }
 .fb-nut { stroke: #e8e1cf; stroke-width: 6; }
