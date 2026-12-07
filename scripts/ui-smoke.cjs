@@ -53,7 +53,7 @@ const fs = require('node:fs');
   // Step through notes
   await page.click('text=Note ▶');
   const info = await page.textContent('.note-info');
-  check('note inspector', /Note 1\//.test(info), info.slice(0, 60));
+  check('note inspector', /Note \d+\/\d+: [A-G]/.test(info), info.slice(0, 60));
   // Save -> library
   await page.click('.lick-header >> text=💾 Save');
   await page.fill('.modal input[type=text]', 'Smoke test lick');
