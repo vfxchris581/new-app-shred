@@ -34,6 +34,8 @@ test('every speed exercise builds, is playable and fills the bars', () => {
     }
   }
   const single = buildExercise({ type: 'scale-3nps', strings: [1, 2, 4] });
+  const full = buildExercise({ type: 'chromatic-1234' });
+  assert.ok(new Set(full.notes.map((n) => n.string)).size === 6, 'default pass covers every string');
   assert.ok(single.notes.every((n) => [1, 2, 4].includes(n.string)));
   const alt = buildExercise({ type: 'chromatic-1234' });
   alt.notes.forEach((n, i) => assert.equal(n.pick, i % 2 ? 'U' : 'D'));

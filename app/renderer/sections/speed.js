@@ -9,7 +9,7 @@ import { lickView } from '../lickview.js';
 import { engine } from '../audio.js';
 
 export default function speedPage(app, params) {
-  const o = app.work.speed || { source: 'exercise', type: 'chromatic-1234', root: 'A', scale: 'natural-minor', strings: [1, 2, 3, 4, 5, 6], startFret: 5, sub: 4, bars: 1,
+  const o = app.work.speed || { source: 'exercise', type: 'chromatic-1234', root: 'A', scale: 'natural-minor', strings: [1, 2, 3, 4, 5, 6], startFret: 5, sub: 4, bars: 0,
     startBpm: 80, targetBpm: 140, step: 4, passes: 2, threshold: 90, auto: true, listen: false, countIn: 4 };
   app.work.speed = o;
   if (params?.lick) { o.source = 'lick'; o.lick = params.lick; o.startBpm = Math.round(params.lick.tempo * 0.7); o.targetBpm = params.lick.tempo; }
@@ -160,7 +160,7 @@ export default function speedPage(app, params) {
         field('Root', rootSelect(o.root, upd('root'))),
         field('Scale', scaleSelect(o.scale, upd('scale'))),
         field('Start fret', numberEl(o.startFret, 1, 18, upd('startFret'))),
-        field('Bars per pass', numberEl(o.bars, 1, 8, upd('bars'))),
+        field('Bars per pass', numberEl(o.bars, 0, 8, upd('bars')), '0 = one full cycle of the exercise'),
       ), field('Strings', strHost)),
       card('Progression', h('div', { class: 'grid' },
         field('Starting BPM', numberEl(o.startBpm, 30, 300, upd('startBpm', false))),

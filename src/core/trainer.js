@@ -26,12 +26,11 @@ const PERMS = [[1, 2, 3, 4], [1, 3, 2, 4], [1, 4, 3, 2], [2, 4, 1, 3], [1, 2, 4,
  */
 export function buildExercise({
   type = 'chromatic-1234', root = 'A', scale = 'natural-minor', tuning = 'standard', strings,
-  startFret = 5, sub = 4, bars = 2, tempo = 100, timeSignature = [4, 4], permutation = 0,
+  startFret = 5, sub = 4, bars = 0, tempo = 100, timeSignature = [4, 4], permutation = 0,
 } = {}) {
   const t = getTuning(tuning);
   const sel = normalizeStrings(strings, t);
   const order = [...sel].sort((a, b) => t.midi[a - 1] - t.midi[b - 1]);
-  const total = bars * timeSignature[0] * sub;
   const at = (s, f) => ({ string: s, fret: f, midi: t.midi[s - 1] + f });
   let cycle = [];
   let technique = 'alternate';
@@ -88,6 +87,9 @@ export function buildExercise({
     default: throw new Error(`Unknown exercise ${type}`);
   }
   if (!cycle.length) throw new Error('Exercise has no notes for that selection');
+  // bars = 0 -> just long enough to play the whole cycle once.
+  if (!bars) bars = Math.max(1, Math.ceil(cycle.length / (timeSignature[0] * sub)));
+  const total = bars * timeSignature[0] * sub;
   const { value, tuplet } = SUBDIVISIONS[sub];
   const notes = [];
   for (let i = 0; i < total; i++) {

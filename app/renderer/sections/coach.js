@@ -50,7 +50,7 @@ export default function coachPage(app) {
     h('div', { class: 'two-col' },
       card("Today's routine",
         h('ol', { class: 'routine' }, routine.map((r) => h('li', {}, h('b', {}, `${r.title} — ${r.minutes} min`), r.bpm ? h('span', { class: 'muted' }, ` @ ${r.bpm} BPM`) : null, h('br'), h('small', { class: 'muted' }, r.why),
-          r.exercise ? h('button', { class: 'btn small', onclick: () => { app.work.speed = { ...(app.work.speed || {}), source: 'exercise', type: r.exercise, sub: r.sub || 4, startBpm: r.progression?.startBpm || r.bpm, targetBpm: r.progression?.targetBpm || Math.round(r.bpm * 1.1), step: r.progression?.step || 4, strings: [1, 2, 3, 4, 5, 6], root: 'A', scale: 'natural-minor', startFret: 5, bars: 1, passes: 2, threshold: 90, auto: true, countIn: 4 }; app.go('speed'); } }, 'Start') : h('button', { class: 'btn small', onclick: () => app.go('licks') }, 'Open generator'))))),
+          r.exercise ? h('button', { class: 'btn small', onclick: () => { app.work.speed = { ...(app.work.speed || {}), source: 'exercise', type: r.exercise, sub: r.sub || 4, startBpm: r.progression?.startBpm || r.bpm, targetBpm: r.progression?.targetBpm || Math.round(r.bpm * 1.1), step: r.progression?.step || 4, strings: [1, 2, 3, 4, 5, 6], root: 'A', scale: 'natural-minor', startFret: 5, bars: 0, passes: 2, threshold: 90, auto: true, countIn: 4 }; app.go('speed'); } }, 'Start') : h('button', { class: 'btn small', onclick: () => app.go('licks') }, 'Open generator'))))),
       card('Weak areas',
         h('ul', {}, weak.slice(0, 5).map((w) => h('li', {}, w.reason))),
         h('p', { class: 'muted' }, `${stats.sessions} sessions · ${fmtTime(stats.totalSeconds)} practised · best clean ${stats.maxCleanBpm || '—'} BPM`),
