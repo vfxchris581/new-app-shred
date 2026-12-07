@@ -8,7 +8,9 @@ It generates original, playable shred licks that use only the strings you select
 
 ## Download
 
-The latest builds are attached to [GitHub Releases](../../releases). For any commit, they are also available as artifacts of the **Build desktop apps** workflow.
+Every push to `main` builds the installers. Open **Actions → Build desktop apps →** the latest run and download **macOS DMG** or **Windows installer** from *Artifacts*.
+
+To publish a release, go to **Actions → Build desktop apps → Run workflow**, enter a tag such as `v0.1.0` and run it. The DMGs and the installer are attached to a new [GitHub Release](../../releases). Pushing a `v*` tag does the same.
 
 | Platform | File |
 |---|---|

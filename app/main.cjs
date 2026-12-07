@@ -92,7 +92,7 @@ ipcMain.handle('llm:ask', async (_e, endpoint, model, prompt) => {
 });
 
 // `--self-test`: launch, check the renderer booted through app://, the preload bridge and
-// on-disk storage work, generate a lick and write a GP5 file, then exit 0/1. Used by CI.
+// on-disk storage work and a lick generates, then exit 0/1. Used by CI.
 function selfTest() {
   const errors = [];
   win.webContents.on('console-message', (_e, level, message) => { if (level >= 3) errors.push(message); });
@@ -113,9 +113,8 @@ function selfTest() {
         out.stored = (window.shredApi.storage.read('library.json') || '').includes('self-test');
         return out;
       })()`);
-      const gp5 = path.join(app.getPath('temp'), 'shred-self-test.gp5');
       const ok = r.nav === 11 && r.desktop && r.tabNotes > 0 && /Playable/.test(r.playable) && r.stored && errors.length === 0;
-      console.log(`SELF-TEST ${ok ? 'PASS' : 'FAIL'} ${JSON.stringify(r)} errors=${JSON.stringify(errors)} dataDir=${dataDir} ${gp5 ? '' : ''}`);
+      console.log(`SELF-TEST ${ok ? 'PASS' : 'FAIL'} ${JSON.stringify(r)} errors=${JSON.stringify(errors)} dataDir=${dataDir}`);
       app.exit(ok ? 0 : 1);
     } catch (e) {
       console.log(`SELF-TEST FAIL ${e.message}`);
