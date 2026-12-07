@@ -61,7 +61,7 @@ for item in manifest:
     for i, (n, e) in enumerate(zip(ns, exp)):
         check(n.pitch.midi == e['midi'], f"{name}#{i} musicxml pitch {n.pitch.midi} vs {e['midi']}")
         strs = [a for a in n.articulations if isinstance(a, music21.articulations.StringIndication)]
-        frets = [a for a in n.articulations if isinstance(a, music21.articulations.FretIndication)]
+        frets = [a for a in n.articulations if isinstance(a, music21.articulations.FretIndication) and not isinstance(a, getattr(music21.articulations, 'FretTap', ())) and a.number is not None]
         check(strs and strs[0].number == e['string'], f"{name}#{i} musicxml string")
         check(frets and frets[0].number == e['fret'], f"{name}#{i} musicxml fret")
     total_q = sum(float(n.quarterLength) for n in sc.recurse().notesAndRests)

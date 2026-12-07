@@ -56,7 +56,7 @@ export function writeMusicXML(score) {
         const tech = [];
         if (bt.tuplet) {
           const posInBeat = Math.round((bt.start % PPQ) / bt.dur);
-          const groupSize = bt.tuplet.enters * (bt.value === 8 ? 1 : 1);
+          const groupSize = bt.tuplet.enters;
           if (posInBeat === 0 && !tupletOpen) { nots.push('<tuplet type="start" bracket="yes"/>'); tupletOpen = true; }
           const next = beats[k + 1];
           if (posInBeat === groupSize - 1 || !next || !next.tuplet || next.start % PPQ === 0) {
@@ -73,9 +73,9 @@ export function writeMusicXML(score) {
             const kind = next.legato === 'hammer' ? 'hammer-on' : 'pull-off';
             tech.push(`<${kind} type="start">${kind === 'hammer-on' ? 'H' : 'P'}</${kind}>`);
           }
-          if (n.tap) tech.push('<tap>T</tap>');
           if (typeof n.finger === 'number' && n.finger > 0) tech.push(`<fingering>${n.finger}</fingering>`);
           tech.push(`<string>${n.string}</string><fret>${n.fret}</fret>`);
+          if (n.tap) tech.push('<tap>T</tap>');
           if (n.bend) tech.push(`<bend><bend-alter>${n.bend.semitones}</bend-alter></bend>`);
           if (n.slide) nots.push('<slide type="start" line-type="solid"/>');
           if (prev?.slide && prev.string === n.string) nots.push('<slide type="stop" line-type="solid"/>');
