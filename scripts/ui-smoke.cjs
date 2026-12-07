@@ -8,7 +8,8 @@ const fs = require('node:fs');
 (async () => {
   fs.mkdirSync(outDir, { recursive: true });
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1480, height: 1000 } });
+  const context = await browser.newContext({ viewport: { width: 1480, height: 1000 }, acceptDownloads: true });
+  const page = await context.newPage();
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -36,6 +37,63 @@ const fs = require('node:fs');
       console.log(`SHOT-END ${s}`);
     }
   }
+  // ---- Interaction checks
+  const checks = [];
+  const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${detail}`); };
+  await page.click('.nav-item[data-id=licks]');
+  await page.waitForTimeout(300);
+  await page.click('text=⚡ Generate lick');
+  await page.waitForTimeout(500);
+  // Playback moves the tab cursor
+  await page.click('.transport .btn.primary');
+  await page.waitForTimeout(1200);
+  const cx = await page.evaluate(() => Number(document.querySelector('.tab-cursor')?.getAttribute('x1')));
+  check('playback cursor moves', cx > 0, `x=${cx}`);
+  await page.click('.transport .btn.primary');
+  // Step through notes
+  await page.click('text=Note ▶');
+  const info = await page.textContent('.note-info');
+  check('note inspector', /Note 1\//.test(info), info.slice(0, 60));
+  // Save -> library
+  await page.click('.lick-header >> text=💾 Save');
+  await page.fill('.modal input[type=text]', 'Smoke test lick');
+  await page.click('.modal button[type=submit]');
+  await page.waitForTimeout(300);
+  await page.click('.nav-item[data-id=library]');
+  await page.waitForTimeout(400);
+  check('saved lick appears in library', (await page.textContent('.item-list')).includes('Smoke test lick'));
+  // Export GP5 via browser download
+  await page.click('.nav-item[data-id=export]');
+  await page.waitForTimeout(300);
+  await page.click('.export-list .check input');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=⇪ Export…')]);
+  const file = await dl.path();
+  const head = fs.readFileSync(file).subarray(1, 25).toString('latin1');
+  check('GP5 download', head === 'FICHIER GUITAR PRO v5.00', `${dl.suggestedFilename()} ${fs.statSync(file).size} bytes`);
+  // Coach answers from the theory engine
+  await page.click('.nav-item[data-id=coach]');
+  await page.waitForTimeout(300);
+  await page.fill('.chat + .row input', 'What notes are in E Phrygian Dominant?');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  check('coach answers', (await page.textContent('.chat')).includes('E F G# A B C D'));
+  // Speed trainer start/stop
+  await page.click('.nav-item[data-id=speed]');
+  await page.waitForTimeout(300);
+  await page.click('text=▶ Start training');
+  await page.waitForTimeout(1500);
+  const status = await page.textContent('.page .muted >> nth=-1').catch(() => '');
+  const running = await page.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent.includes('■ Stop')));
+  check('speed trainer runs', running, status.slice(0, 40));
+  await page.click('text=■ Stop');
+  // Persistence across reload
+  await page.reload();
+  await page.waitForSelector('.nav-item');
+  await page.click('.nav-item[data-id=library]');
+  await page.waitForTimeout(400);
+  check('library persists across restart', (await page.textContent('.item-list')).includes('Smoke test lick'));
+
+  if (checks.some((c) => !c)) errors.push('interaction checks failed');
   console.log(errors.length ? `ERRORS:\n${errors.join('\n')}` : 'No console errors');
   await browser.close();
   process.exit(errors.length ? 1 : 0);

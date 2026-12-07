@@ -24,7 +24,8 @@ export function renderFretboard(host, opts) {
   const nutW = 46;
   const fretW = (f) => 64 * Math.pow(0.975, f);
   const xs = [nutW];
-  for (let f = 1; f <= to - from + 1; f++) xs.push(xs[f - 1] + fretW(from + f - 1));
+  const cols = from === 0 ? to : to - from + 1;
+  for (let f = 1; f <= cols; f++) xs.push(xs[f - 1] + fretW(from + f - 1));
   const W = xs[xs.length - 1] + 14;
   const top = 26;
   const gap = 30;

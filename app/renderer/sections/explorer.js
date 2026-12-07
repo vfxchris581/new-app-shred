@@ -11,7 +11,7 @@ const CIRCLE = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F']
 const REL_MINOR = ['Am', 'Em', 'Bm', 'F#m', 'C#m', 'G#m', 'D#m', 'Bbm', 'Fm', 'Cm', 'Gm', 'Dm'];
 const INTERVALS = ['Unison', 'Minor 2nd', 'Major 2nd', 'Minor 3rd', 'Major 3rd', 'Perfect 4th', 'Tritone', 'Perfect 5th', 'Minor 6th', 'Major 6th', 'Minor 7th', 'Major 7th', 'Octave'];
 
-function circleOfFifths(active, onPick) {
+function circleOfFifths(active, quality, onPick) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 300 300');
@@ -20,7 +20,8 @@ function circleOfFifths(active, onPick) {
     const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
     for (const [r, label, cls] of [[120, k, 'maj'], [82, REL_MINOR[i], 'min']]) {
       const g = document.createElementNS(NS, 'g');
-      g.setAttribute('class', `c5 ${cls}${(cls === 'maj' ? k : label.replace('m', '')) === active ? ' on' : ''}`);
+      const isOn = cls === quality && (cls === 'maj' ? k : label.replace('m', '')) === active;
+      g.setAttribute('class', `c5 ${cls}${isOn ? ' on' : ''}`);
       g.setAttribute('transform', `translate(${150 + r * Math.cos(a)} ${150 + r * Math.sin(a)})`);
       const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', cls === 'maj' ? 20 : 16); g.appendChild(c);
       const t = document.createElementNS(NS, 'text'); t.setAttribute('y', 4); t.textContent = label; g.appendChild(t);
@@ -61,13 +62,13 @@ export default function explorerPage(app) {
       }
     }
     renderFretboard(fb, { tuning: tuning.midi, from: 0, to: o.frets, markers, flats, onClick: (s, f, m) => engine.audition(m) });
-    legend.replaceChildren(
+    legend.replaceChildren(...[
       B ? h('span', {}, h('i', { class: 'sw common' }), ' In both') : h('span', {}, h('i', { class: 'sw scale' }), ` ${o.root} ${getScale(o.scale).name}`),
       B ? h('span', {}, h('i', { class: 'sw onlyA' }), ` Only ${getScale(o.scale).name}`) : null,
       B ? h('span', {}, h('i', { class: 'sw onlyB' }), ` Only ${getScale(o.compare).name}`) : null,
       chord ? h('span', {}, h('i', { class: 'sw chord' }), ` ${chord.name} chord tones`) : null,
       h('span', {}, h('i', { class: 'sw root' }), ' Root'),
-    );
+    ].filter(Boolean));
     if (B) {
       const c = compareScales({ root: o.root, scale: o.scale }, { root: o.root, scale: o.compare });
       legend.append(h('span', { class: 'muted' }, ` · colour notes: ${c.onlyA.map((p) => pcName(p, flats)).join(' ') || '—'} vs ${c.onlyB.map((p) => pcName(p, flats)).join(' ') || '—'}`));
@@ -135,7 +136,7 @@ export default function explorerPage(app) {
     ), legend),
     card('Fretboard', fb),
     h('div', { class: 'two-col' },
-      card('Circle of fifths', circleOfFifths(o.root, (k, q) => { o.root = k; o.scale = q === 'maj' ? 'major' : 'natural-minor'; app.rerender(); }), h('p', { class: 'muted' }, 'Click a key to load its major or relative minor scale. Neighbours share six of seven notes — the smoothest key changes.')),
+      card('Circle of fifths', circleOfFifths(o.root, buildScale(o.root, o.scale).pcSet.has((parsePitchClass(o.root) + 3) % 12) && !buildScale(o.root, o.scale).pcSet.has((parsePitchClass(o.root) + 4) % 12) ? 'min' : 'maj', (k, q) => { o.root = k; o.scale = q === 'maj' ? 'major' : 'natural-minor'; app.rerender(); }), h('p', { class: 'muted' }, 'Click a key to load its major or relative minor scale. Neighbours share six of seven notes — the smoothest key changes.')),
       card('Training games', h('div', { class: 'row wrap' },
         h('button', { class: 'btn', onclick: findNoteGame }, 'Fretboard memorisation'),
         h('button', { class: 'btn', onclick: intervalGame }, 'Interval ear training'),

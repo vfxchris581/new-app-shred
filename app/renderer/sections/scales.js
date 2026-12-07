@@ -49,7 +49,7 @@ export default function scalesPage(app) {
     const triads = diatonicTriads(o.root, o.scale);
     info.replaceChildren(
       h('div', { class: 'scale-notes' }, sc.names.map((n, i) => h('div', { class: `deg${i === 0 ? ' root' : ''}` }, h('b', {}, n), h('small', {}, sc.degrees[i])))),
-      triads.length ? h('p', { class: 'muted' }, 'Diatonic chords: ', triads.map((t) => t.name).join(' · ')) : null,
+      ...(triads.length ? [h('p', { class: 'muted' }, 'Diatonic chords: ', triads.map((t) => t.name).join(' · '))] : []),
     );
     const t = tun();
     let notes;
