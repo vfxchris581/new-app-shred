@@ -51,3 +51,26 @@ jobs:
         with:
           name: export-fixtures
           path: out/fixtures
+
+  ui-smoke:
+    name: UI smoke test (Chromium)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install playwright@1
+          npx playwright install --with-deps chromium
+      - name: Open every section, generate licks, capture screenshots
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 1
+          node scripts/ui-smoke.cjs /tmp/pw/node_modules/playwright out/screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-screenshots
+          path: out/screens
