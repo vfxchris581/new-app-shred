@@ -20,6 +20,19 @@ const fs = require('node:fs');
     if (s === 'licks' || s === 'multi') { await page.click('text=⚡ Generate lick'); await page.waitForTimeout(800); }
     if (s === 'technique') { await page.click('text=Generate etude'); await page.waitForTimeout(800); }
     await page.screenshot({ path: `${outDir}/${s}.png` });
+    const stats = await page.evaluate(() => ({
+      fbMarks: document.querySelectorAll('.fb-mark').length,
+      tabNotes: document.querySelectorAll('.tab-note').length,
+      cards: document.querySelectorAll('.card').length,
+      badge: document.querySelector('.badge')?.textContent || '',
+    }));
+    console.log(`SECTION ${s} ${JSON.stringify(stats)}`);
+    if (process.env.PRINT_SHOTS) {
+      const jpg = await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true });
+      console.log(`SHOT-BEGIN ${s}`);
+      console.log(jpg.toString('base64'));
+      console.log(`SHOT-END ${s}`);
+    }
   }
   console.log(errors.length ? `ERRORS:\n${errors.join('\n')}` : 'No console errors');
   await browser.close();

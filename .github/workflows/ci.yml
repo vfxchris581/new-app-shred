@@ -68,7 +68,7 @@ jobs:
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1
-          node scripts/ui-smoke.cjs /tmp/pw/node_modules/playwright out/screens
+          PRINT_SHOTS=1 node scripts/ui-smoke.cjs /tmp/pw/node_modules/playwright out/screens
       - uses: actions/upload-artifact@v4
         if: always()
         with:
