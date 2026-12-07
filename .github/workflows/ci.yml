@@ -74,3 +74,25 @@ jobs:
         with:
           name: ui-screenshots
           path: out/screens
+
+  electron-launch:
+    name: Desktop app launch self-test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Launch Electron app and run self-test (Linux, virtual display)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb
+          xvfb-run -a npx electron . --self-test --no-sandbox
+      - name: Launch Electron app and run self-test
+        if: runner.os != 'Linux'
+        run: npx electron . --self-test

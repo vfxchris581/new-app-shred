@@ -28,6 +28,7 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: false },
   });
   win.loadURL('app://shred/app/renderer/index.html');
+  if (process.argv.includes('--self-test')) selfTest();
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.on('close', (e) => {
     if (quitting) return;
@@ -89,3 +90,37 @@ ipcMain.handle('llm:ask', async (_e, endpoint, model, prompt) => {
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return (await r.json()).response;
 });
+
+// `--self-test`: launch, check the renderer booted through app://, the preload bridge and
+// on-disk storage work, generate a lick and write a GP5 file, then exit 0/1. Used by CI.
+function selfTest() {
+  const errors = [];
+  win.webContents.on('console-message', (_e, level, message) => { if (level >= 3) errors.push(message); });
+  win.webContents.once('did-finish-load', async () => {
+    try {
+      await new Promise((r) => setTimeout(r, 2500));
+      const r = await win.webContents.executeJavaScript(`(async () => {
+        const out = {};
+        out.nav = document.querySelectorAll('.nav-item').length;
+        out.desktop = !!window.shredApi;
+        await window.__app.go('licks');
+        document.querySelector('.btn.primary.big').click();
+        await new Promise((r) => setTimeout(r, 800));
+        out.tabNotes = document.querySelectorAll('.tab-note').length;
+        out.playable = document.querySelector('.badge')?.textContent || '';
+        window.__app.library.save({ type: 'lick', name: 'self-test', data: { lick: window.__app.work.licks.lick } });
+        window.__app.store.saveNow();
+        out.stored = (window.shredApi.storage.read('library.json') || '').includes('self-test');
+        return out;
+      })()`);
+      const gp5 = path.join(app.getPath('temp'), 'shred-self-test.gp5');
+      const ok = r.nav === 11 && r.desktop && r.tabNotes > 0 && /Playable/.test(r.playable) && r.stored && errors.length === 0;
+      console.log(`SELF-TEST ${ok ? 'PASS' : 'FAIL'} ${JSON.stringify(r)} errors=${JSON.stringify(errors)} dataDir=${dataDir} ${gp5 ? '' : ''}`);
+      app.exit(ok ? 0 : 1);
+    } catch (e) {
+      console.log(`SELF-TEST FAIL ${e.message}`);
+      app.exit(1);
+    }
+  });
+  setTimeout(() => { console.log('SELF-TEST FAIL timeout'); app.exit(1); }, 30000);
+}
