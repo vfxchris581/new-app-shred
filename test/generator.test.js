@@ -173,3 +173,12 @@ test('explainLick and generatePlayableLick', () => {
   const ex = explainLick(lick);
   assert.ok(ex.length >= 2 && /Resolves on/.test(ex[ex.length - 1]));
 });
+
+test('AI transitions use every scale the player chose', () => {
+  const scales = [{ scale: 'minor-pentatonic' }, { scale: 'major' }, { scale: 'harmonic-minor' }];
+  for (let seed = 0; seed < 30; seed++) {
+    const lick = generateLick({ key: 'E', seed, scales, switchMode: 'ai', bars: 2 });
+    assert.equal(new Set(lick.scaleTimeline).size, 3, `seed ${seed}: ${lick.scaleTimeline}`);
+    assert.ok(lick.validation.ok);
+  }
+});

@@ -364,6 +364,21 @@ function scheduleScales({ scales, mode, totalBeats, beatsPerBar, phraseBeats, ch
     }
     out[b] = best;
   }
+  // Every scale the player chose should be heard: give each unused scale the non-cadence
+  // beat where it fits the chord best (taken from a scale that is used elsewhere too).
+  for (let i = 0; i < k; i++) {
+    if (out.includes(i)) continue;
+    let bestBeat = -1;
+    let bestFit = -Infinity;
+    for (let b = 1; b < totalBeats; b++) {
+      if (b % phraseBeats === phraseBeats - 1 || b % phraseBeats === 0) continue;
+      if (out.filter((x) => x === out[b]).length < 2) continue;
+      const chord = chords[Math.floor(b / beatsPerBar) % chords.length];
+      const f = fits(i, chord) + (b % phraseBeats) / phraseBeats * 0.1;
+      if (f > bestFit) { bestFit = f; bestBeat = b; }
+    }
+    if (bestBeat >= 0) out[bestBeat] = i;
+  }
   return out;
 }
 

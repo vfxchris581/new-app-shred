@@ -60,7 +60,7 @@ export function renderTab(host, opts) {
       }
     }
     if (r === 0) {
-      el('text', { x: left + 2, y: 14, class: 'tab-meta' }, svg, `♩ = ${lick.tempo}   ${num}/${lick.timeSignature[1]}   ${lick.tuning.name}`);
+      el('text', { x: width - 8, y: 14, class: 'tab-meta', 'text-anchor': 'end' }, svg, `♩ = ${lick.tempo}   ${num}/${lick.timeSignature[1]}   ${lick.tuning.name}`);
     }
   }
   // tuplet brackets per beat
